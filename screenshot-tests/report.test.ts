@@ -1,12 +1,18 @@
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const resultsDir = path.resolve(import.meta.dirname, '..', 'results');
 const buildDir = path.resolve(import.meta.dirname, '..', 'build');
 const reportUrl = `file://${path.join(resultsDir, 'index.html')}`;
 
-test('report', async ({ page, browserName }) => {
+// The generation timestamp changes on every run; drop the footer so screenshots stay comparable
+async function openReportForScreenshot(page: Page) {
   await page.goto(reportUrl);
+  await page.locator('footer').evaluate((el) => el.remove());
+}
+
+test('report', async ({ page, browserName }) => {
+  await openReportForScreenshot(page);
 
   const viewport = page.viewportSize()!;
   await page.waitForTimeout(500); //wait for animations and transitions to finish
@@ -18,7 +24,7 @@ test('report', async ({ page, browserName }) => {
 
 test('each image click', async ({ page, browserName }) => {
   test.setTimeout(900_000);
-  await page.goto(reportUrl);
+  await openReportForScreenshot(page);
   const viewport = page.viewportSize()!;
   const prefix = `${browserName}-${viewport.width}x${viewport.height}`;
 
@@ -27,7 +33,7 @@ test('each image click', async ({ page, browserName }) => {
   expect(count).toBeGreaterThan(0);
 
   for (let i = 0; i < count; i++) {
-    await page.goto(reportUrl);
+    await openReportForScreenshot(page);
     const img = images.nth(i);
     const alt = await img.getAttribute('alt');
     const slug = (alt ?? `image-${i}`)
